@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اکو اسکرایب - رونویسی صدا</title>
+    <!-- MODIFIED: Using the dark theme CSS you provided -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- MODIFIED: Switched to Vazirmatn for better Persian support in the theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+
+
+    <!-- بالای body یا ابتدای container اصلی بذار -->
+    {% if not me %}
+    <div id="auth-overlay" style="
+      position:fixed;inset:0;background:rgba(0,0,0,0.4);
+      z-index:9998;backdrop-filter:blur(2px);
+    "></div>
+
+    <div id="login-modal" style="
+      position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;
+    ">
+        <div style="width:min(420px,92vw);background:#fff;border-radius:14px;padding:20px;
+                  box-shadow:0 10px 30px rgba(0,0,0,0.2);font-family:sans-serif;direction:rtl;">
+            <h3 style="margin-top:0;">ورود به حساب</h3>
+            <p style="color:#666;margin:6px 0 14px;">
+                برای استفاده از سرویس، ابتدا وارد شوید.
+            </p>
+            <form method="POST" action="/login?next=/" style="display:grid;gap:10px">
+                <label>نام کاربری
+                    <input name="username" placeholder="Habibi" required
+                        style="width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;">
+                </label>
+                <label>رمز عبور
+                    <input type="password" name="password" placeholder="••••••••" required
+                        style="width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;">
+                </label>
+                <button type="submit" style="
+            padding:10px 14px;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer;
+          ">ورود</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // قفل کامل تعامل با صفحه تا قبل از لاگین
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.pointerEvents = "none";
+        // فقط مودال اجازه تعامل دارد
+        const modal = document.getElementById("login-modal");
+        modal.style.pointerEvents = "auto";
+        // جلوگیری از بستن مودال با کلیک بیرون یا ESC (اجباری بودن لاگین)
+        window.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
+    </script>
+    {% endif %}
+
+    <div class="container">
+        <header>
+            <h1>حبیبی</h1>
+            <p>دستیار هوشمند شما برای تبدیل صدا به متن</p>
+        </header>
+
+        <main id="main-content">
+            <!-- مرحله ۱: پیکربندی -->
+            <section id="config-section" class="card">
+                <h2>۱. پیکربندی رونویسی</h2>
+                <div class="config-options">
+                    <div class="form-group">
+                        <label for="language">زبان صدا</label>
+                        <select id="language" name="language">
+                            <option value="fa-IR">فارسی</option>
+                            <option value="en-US">انگلیسی (آمریکا)</option>
+                            <option value="es-ES">اسپانیایی</option>
+                            <option value="fr-FR">فرانسوی</option>
+                            <option value="de-DE">آلمانی</option>
+                            <option value="auto">تشخیص خودکار</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="speakers">تعداد گویندگان</label>
+                        <select id="speakers" name="speakers">
+                            <option value="1">۱</option>
+                            <option value="2">۲</option>
+                            <option value="3">۳</option>
+                            <option value="4+">۴+</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="topic">موضوع صدا (اختیاری)</label>
+                        <input type="text" id="topic" placeholder="مثال: پزشکی، فناوری، جلسه">
+                    </div>
+                </div>
+            </section>
+
+            <!-- مرحله ۲: روش ورودی -->
+            <section id="input-section" class="card">
+                <h2>۲. ارائه صدا</h2>
+                <div class="input-methods">
+                    <!-- کارت بارگذاری فایل -->
+                    <div id="upload-card">
+                        <h3>بارگذاری فایل</h3>
+                        <div id="drop-zone">
+                            <p>فایل صوتی خود را اینجا بکشید و رها کنید یا</p>
+                            <button id="browse-btn" class="btn btn-secondary">انتخاب فایل</button>
+                            <input type="file" id="file-input" accept="audio/*" hidden>
+                        </div>
+                        <p id="file-name-display"></p>
+                    </div>
+
+                    <!-- کارت ضبط زنده -->
+                    <div id="record-card">
+                        <h3>ضبط صدای زنده</h3>
+                        <div class="record-controls">
+                            <button id="record-btn" class="btn btn-primary">شروع ضبط</button>
+                            <button id="stop-btn" class="btn btn-danger" disabled>پایان ضبط</button>
+                        </div>
+                        <div id="timer-display">۰۰:۰۰</div>
+                        <audio id="audio-playback" controls></audio>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ====================================================== -->
+            <!-- ADDED: Section for the Start Transcription button      -->
+            <!-- ====================================================== -->
+            <section id="start-process-section" class="card hidden">
+                <p>فایل شما آماده رونویسی است.</p>
+                <button id="start-transcribe-btn" class="btn btn-primary" disabled>شروع رونویسی</button>
+            </section>
+            <!-- ====================================================== -->
+
+            <!-- حالت پردازش -->
+            <section id="processing-section" class="card hidden">
+                <h2>در حال پردازش صدای شما...</h2>
+                <div class="loader"></div>
+                <p>این فرآیند ممکن است چند لحظه طول بکشد. لطفاً منتظر بمانید.</p>
+            </section>
+
+            <!-- حالت نتایج -->
+            <section id="results-section" class="card hidden">
+                <h2>نتیجه رونویسی</h2>
+                <div id="transcription-output">
+                    <p>متن رونویسی شده شما در اینجا نمایش داده خواهد شد.</p>
+                </div>
+                <button id="copy-btn" class="btn btn-secondary">کپی متن</button>
+                <button id="reset-btn" class="btn btn-primary">رونویسی مجدد</button>
+            </section>
+        </main>
+    </div>
+
+</body>
+
+</html>
